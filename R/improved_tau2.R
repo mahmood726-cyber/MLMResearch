@@ -367,10 +367,12 @@ compare_tau2_methods <- function(df,
   # Add range and coefficient of variation
   valid_tau2 <- comparison$tau2[!is.na(comparison$tau2) & comparison$tau2 > 0]
   tau2_cv <- if (length(valid_tau2) > 1) sd(valid_tau2) / mean(valid_tau2) else NA
+  # range() on an empty vector returns c(Inf, -Inf) with a warning; guard it.
+  tau2_range <- if (length(valid_tau2) > 0) range(valid_tau2) else c(NA_real_, NA_real_)
 
   list(
     comparison = comparison,
-    tau2_range = range(valid_tau2),
+    tau2_range = tau2_range,
     tau2_cv = tau2_cv,
     n_studies = length(yi)
   )

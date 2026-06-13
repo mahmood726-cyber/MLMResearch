@@ -258,8 +258,12 @@ check_variance_collapse <- function(fit) {
     }
   }
 
-  # Check if variance ratio is extreme
-  if (!is.null(fit$tau2) && !is.null(fit$sigma2) && length(fit$sigma2) > 0) {
+  # Check if variance ratio is extreme.
+  # Guard against sigma2[1] == 0: 0/0 yields NaN, and `if (NaN > 1000)` raises
+  # "missing value where TRUE/FALSE needed". This path is reachable precisely in
+  # the variance-collapse case this function is designed to detect.
+  if (!is.null(fit$tau2) && !is.null(fit$sigma2) && length(fit$sigma2) > 0 &&
+      is.finite(fit$tau2) && is.finite(fit$sigma2[1]) && fit$sigma2[1] != 0) {
     ratio <- fit$tau2 / fit$sigma2[1]
     if (ratio > 1000) {
       issues$extreme_variance_ratio <- TRUE
