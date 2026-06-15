@@ -52,8 +52,26 @@ builds the CI correctly as est +/- t_{df_Satt} * SE.
 2. Fix Bug 2: derive RVE CI from SE + df_Satt instead of absent coef_test$CI.L/U.
 3. Pin the invariants in test_truth_recovery.R as regression coverage.
 
-## Files (additive; R/ app NOT modified)
-- engine.R            — sources repo engine verbatim; verbatim + fixed entry points
-- dgp-3level.R        — standalone seeded 3-level known-truth DGP
-- harness.R           — coverage/bias measurement on the repo's own engine
-- test_truth_recovery.R — asserts invariants (passes, exit 0)
+## Fix applied (truth-recovery-fix branch — R/ NOW MODIFIED)
+Both bugs fixed in the shipped package:
+- **Bug 1** — `R/test_framework.R` (`test_reml_basic`), `R/adaptive_rve.R`
+  (`bootstrap_rve`), and `R/improved_tau2.R` (`multilevel_tau2`) now call
+  `rma.mv(yi=TE, V=V, data=df, random=list(cluster_formula, ~1|study_id))`, where
+  `cluster_formula <- as.formula(paste0("~ 1 | ", cluster_var))` keeps the dynamic
+  cluster column while using `data=` + bare names. No more `$`/`[[ ]]` in `random`.
+- **Bug 2** — `test_rve_cr2` now derives the RVE CI as `est ± t_{df_Satt}·SE` from
+  the robust SE + Satterthwaite df, instead of the absent `coef_test$CI.L/$CI.U`.
+
+**Measured before→after** (`test_truth_recovery.R`, 200 reps, K=20): the frozen
+pre-fix formula (`engine_fit_legacy`) success rate is **0.000**; the now-fixed
+shipped engine (`engine_fit_verbatim`) fits **1.000**. RVE-CR2 coverage of the true
+μ = **0.950** vs naive model-based **0.935** (RVE restores the coverage ignoring
+clustering loses); sigma² bias +0.0013. Production verified standalone via
+`verify-production-fix.R` (converged, finite RVE CI [0.224, 0.469], df_Satt 18.9).
+
+## Files
+- pipeline R/ (test_framework.R, adaptive_rve.R, improved_tau2.R) — bug fixes applied
+- engine.R — verbatim (now fixed production) + frozen legacy + reference fixed paths
+- dgp-3level.R — standalone seeded 3-level known-truth DGP
+- harness.R — coverage/bias + legacy-vs-fixed success rates
+- test_truth_recovery.R / verify-production-fix.R — assert invariants (exit 0)

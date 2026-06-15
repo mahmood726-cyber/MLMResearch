@@ -182,10 +182,13 @@ bootstrap_rve <- function(df,
     # Fit model to bootstrap sample
     boot_fit <- tryCatch({
       V <- diag(boot_df$seTE^2, nrow = nrow(boot_df))
+      # data = boot_df + bare names (metafor >= 5.x rejects $/[[ ]] in `random`)
+      boot_cluster_formula <- stats::as.formula(paste0("~ 1 | ", cluster_var))
       metafor::rma.mv(
-        yi = boot_df$TE,
+        yi = TE,
         V = V,
-        random = list(~ 1 | boot_df[[cluster_var]], ~ 1 | boot_df$study_id),
+        data = boot_df,
+        random = list(boot_cluster_formula, ~ 1 | study_id),
         method = "REML",
         silent = TRUE
       )

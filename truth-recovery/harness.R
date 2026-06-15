@@ -29,6 +29,7 @@ run_coverage <- function(n_rep = 500,
                          verbose = FALSE) {
 
   verbatim_ok <- 0L
+  legacy_ok <- 0L
   fixed_ok <- 0L
   rve_cover <- logical(0)
   naive_cover <- logical(0)
@@ -41,9 +42,12 @@ run_coverage <- function(n_rep = 500,
                           studies_per_cluster = studies_per_cluster,
                           seed = base_seed + r)
 
-    # (1) verbatim repo engine
+    # (1) verbatim repo engine (now = current fixed production)
     v <- engine_fit_verbatim(df)
     if (isTRUE(v$cr2$success)) verbatim_ok <- verbatim_ok + 1L
+
+    # (1b) frozen pre-fix buggy formula = the "before" baseline (should be 0 on 5.x)
+    if (isTRUE(engine_fit_legacy(df)$success)) legacy_ok <- legacy_ok + 1L
 
     # (2)/(3) fixed engine: coverage + variance recovery
     f <- engine_fit_fixed(df)
@@ -61,6 +65,7 @@ run_coverage <- function(n_rep = 500,
     n_rep = n_rep,
     truth = list(mu = mu, tau2_cluster = tau_cluster^2, tau2_study = tau_study^2, K = K),
     verbatim_success_rate = verbatim_ok / n_rep,
+    legacy_success_rate   = legacy_ok / n_rep,
     fixed_success_rate    = fixed_ok / n_rep,
     n_fixed = fixed_ok,
     rve_coverage   = mean(rve_cover),

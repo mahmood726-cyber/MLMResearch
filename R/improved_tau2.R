@@ -189,10 +189,13 @@ multilevel_tau2 <- function(df, cluster_var = "review_id") {
 
   fit <- tryCatch({
     V <- diag(df$seTE^2, nrow = nrow(df))
+    # data = df + bare names (metafor >= 5.x rejects $/[[ ]] in `random`)
+    cluster_formula <- stats::as.formula(paste0("~ 1 | ", cluster_var))
     metafor::rma.mv(
-      yi = df$TE,
+      yi = TE,
       V = V,
-      random = list(~ 1 | df[[cluster_var]], ~ 1 | df$study_id),
+      data = df,
+      random = list(cluster_formula, ~ 1 | study_id),
       method = "REML"
     )
   }, error = function(e) NULL)

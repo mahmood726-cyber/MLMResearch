@@ -42,10 +42,29 @@ source(file.path(.tr_src, "test_framework.R"))   # test_reml_basic, test_rve_cr2
 source(file.path(.tr_src, "adaptive_rve.R"))     # adaptive_rve, etc.
 
 # --- Verbatim path: call the repo's engine exactly as shipped ----------------
+# After the truth-recovery-fix, the shipped functions fit correctly; this path now
+# reflects the CURRENT (fixed) production and should succeed.
 engine_fit_verbatim <- function(df, cluster_var = "review_id") {
   reml <- test_reml_basic(df, cluster_var = cluster_var, silent = TRUE)
   cr2  <- test_rve_cr2(df, cluster_var = cluster_var, silent = TRUE)
   list(reml = reml, cr2 = cr2)
+}
+
+# --- Legacy path: the PRE-FIX buggy random-effects formula, frozen here -------
+# Reproduces the original `random = list(~ 1 | df[[cluster_var]], ~ 1 | df$study_id)`
+# call so the harness can still DEMONSTRATE the metafor >= 5.x failure (success
+# rate 0.000) as the "before" baseline now that R/ carries the fix.
+engine_fit_legacy <- function(df, cluster_var = "review_id") {
+  V <- diag(df$seTE^2, nrow = nrow(df))
+  fit <- tryCatch(
+    metafor::rma.mv(
+      yi = df$TE, V = V,
+      random = list(~ 1 | df[[cluster_var]], ~ 1 | df$study_id),  # <- $/[[ ]] = bug
+      method = "REML"
+    ),
+    error = function(e) NULL
+  )
+  list(success = !is.null(fit) && inherits(fit, "rma.mv"))
 }
 
 # --- Fixed path: identical model, ONE documented fix (data= instead of $) -----

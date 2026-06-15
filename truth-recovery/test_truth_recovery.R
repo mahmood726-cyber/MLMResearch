@@ -35,14 +35,19 @@ check <- function(cond, msg) {
   if (!cond) pass <<- FALSE
 }
 
-# 1. Verbatim engine is broken on current metafor.
-check(res$verbatim_success_rate == 0,
-      sprintf("verbatim engine fails to fit (rate=%.3f, expect 0) [BUG]",
+# 1. The PRE-FIX formula (frozen legacy) is broken on current metafor [BUG/before].
+check(res$legacy_success_rate == 0,
+      sprintf("pre-fix $/[[ ]] formula fails to fit (rate=%.3f, expect 0) [BUG]",
+              res$legacy_success_rate))
+
+# 1b. The shipped (now-fixed) production engine fits [AFTER].
+check(res$verbatim_success_rate >= 0.99,
+      sprintf("fixed production engine fits (rate=%.3f, expect >=0.99) [FIX]",
               res$verbatim_success_rate))
 
-# 2. Fixed engine fits.
+# 2. The reference fixed path also fits.
 check(res$fixed_success_rate >= 0.99,
-      sprintf("fixed engine fits (rate=%.3f, expect >=0.99)", res$fixed_success_rate))
+      sprintf("reference fixed engine fits (rate=%.3f, expect >=0.99)", res$fixed_success_rate))
 
 # 3. RVE coverage >= naive coverage.
 check(res$rve_coverage >= res$naive_coverage - 0.005,

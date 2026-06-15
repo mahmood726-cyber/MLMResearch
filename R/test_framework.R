@@ -45,12 +45,18 @@ test_reml_basic <- function(df, cluster_var = "review_id", silent = FALSE) {
     # Build variance-covariance matrix
     V <- diag(df$seTE^2, nrow = nrow(df))
 
-    # Fit multilevel model
+    # Fit multilevel model.
+    # metafor >= 5.x REJECTS `$`/`[[ ]]` notation inside the `random` formula
+    # ("use the 'data' argument instead"), which made the shipped engine fit 0%
+    # of the time on current metafor. Fix: pass data = df + bare column names,
+    # building the (dynamic) cluster grouping formula from cluster_var.
+    cluster_formula <- stats::as.formula(paste0("~ 1 | ", cluster_var))
     result <- withCallingHandlers({
       metafor::rma.mv(
-        yi = df$TE,
+        yi = TE,
         V = V,
-        random = list(~ 1 | df[[cluster_var]], ~ 1 | df$study_id),
+        data = df,
+        random = list(cluster_formula, ~ 1 | study_id),
         method = "REML",
         silent = silent
       )
@@ -161,13 +167,22 @@ test_rve_cr2 <- function(df, cluster_var = "review_id", silent = FALSE) {
       cluster = df[[cluster_var]]
     )
 
+    # clubSandwich's coef_test() returns SE + Satterthwaite df (df_Satt) but NOT
+    # CI.L/CI.U columns in this build, so reading coef_test$CI.L/$CI.U gives NULL
+    # and the RVE interval was NA. Construct the CR2 RVE CI correctly from the
+    # robust SE and the Satterthwaite df: est +/- t_{df_Satt} * SE.
+    rve_est <- as.numeric(coef_test$beta)
+    rve_se  <- as.numeric(coef_test$SE)
+    rve_df  <- as.numeric(coef_test$df_Satt)
+    rve_tcrit <- stats::qt(0.975, df = rve_df)
     list(
       vcov = V_club,
       coef_test = coef_test,
       robust_se = coef_test$SE,
       robust_pval = coef_test$pval,
-      robust_ci_lb = coef_test$CI.L,
-      robust_ci_ub = coef_test$CI.U
+      robust_ci_lb = rve_est - rve_tcrit * rve_se,
+      robust_ci_ub = rve_est + rve_tcrit * rve_se,
+      robust_df = rve_df
     )
   },
   error = function(e) {
